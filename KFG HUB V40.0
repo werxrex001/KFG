@@ -1,6 +1,5 @@
--- KFG HUB V39.0 | full + shaders | @GALA_KTIK2
+-- KFG HUB V40.0 | full + shaders + settings + collapse | @GALA_KTIK2
 local TOGGLE_KEY = Enum.KeyCode.RightControl
-local CLOSE_KEY  = Enum.KeyCode.Escape
 local RES_VALUE  = 0.90
 
 local UIS        = game:GetService("UserInputService")
@@ -20,132 +19,211 @@ for _, n in ipairs({"KFG_HUB","KFG_KeySystem","DraggableStats","KFG_KeyStrokes"}
 end
 
 -- =========================================================================
--- SHADER ENGINE
+-- SHADER ENGINE (with settings)
 -- =========================================================================
-local Shader = { active = {}, defs = {} }
+local Shader = { active = {}, defs = {}, settings = {} }
 
 local function newCC(name)
     local e = Instance.new("ColorCorrectionEffect")
-    e.Name = "KFG_CC_" .. name
-    e.Enabled = false
-    e.Parent = Lighting
+    e.Name = "KFG_CC_" .. name; e.Enabled = false; e.Parent = Lighting
     return e
 end
 local function newBloom(name)
     local e = Instance.new("BloomEffect")
-    e.Name = "KFG_Bloom_" .. name
-    e.Enabled = false
-    e.Intensity = 0.6
-    e.Size = 24
-    e.Threshold = 0.9
-    e.Parent = Lighting
-    return e
-end
-local function newBlur(name)
-    local e = Instance.new("BlurEffect")
-    e.Name = "KFG_Blur_" .. name
-    e.Enabled = false
-    e.Size = 12
-    e.Parent = Lighting
+    e.Name = "KFG_Bloom_" .. name; e.Enabled = false
+    e.Intensity = 0.6; e.Size = 24; e.Threshold = 0.9; e.Parent = Lighting
     return e
 end
 local function newSun(name)
     local e = Instance.new("SunRaysEffect")
-    e.Name = "KFG_Sun_" .. name
-    e.Enabled = false
-    e.Intensity = 0.14
-    e.Spread = 0.8
-    e.Parent = Lighting
+    e.Name = "KFG_Sun_" .. name; e.Enabled = false
+    e.Intensity = 0.14; e.Spread = 0.8; e.Parent = Lighting
     return e
 end
 local function newDOF(name)
     local e = Instance.new("DepthOfFieldEffect")
-    e.Name = "KFG_DOF_" .. name
-    e.Enabled = false
-    e.FarIntensity = 0.15
-    e.FocusDistance = 15
-    e.InFocusRadius = 10
-    e.NearIntensity = 0.3
+    e.Name = "KFG_DOF_" .. name; e.Enabled = false
+    e.FarIntensity = 0.15; e.FocusDistance = 15; e.InFocusRadius = 10; e.NearIntensity = 0.3
     e.Parent = Lighting
     return e
 end
 
+-- дефолтные настройки на шейдер
+Shader.defaults = {
+    brightness = 0,
+    contrast = 0,
+    saturation = 0,
+    tintR = 255, tintG = 255, tintB = 255,
+    bloomIntensity = 0.6,
+    bloomSize = 24,
+    bloomThreshold = 0.9,
+    sunIntensity = 0.14,
+    sunSpread = 0.8,
+    dofFar = 0.15,
+    dofFocus = 15,
+    dofRadius = 10,
+    dofNear = 0.3,
+}
+
 Shader.defs = {
-    Vivid = function()
+    Vivid = function(s)
         local cc = newCC("Vivid")
-        cc.Brightness = 0.05; cc.Contrast = 0.18; cc.Saturation = 0.35
-        cc.TintColor = Color3.fromRGB(255,250,245)
+        cc.Brightness = s.brightness + 0.05
+        cc.Contrast = s.contrast + 0.18
+        cc.Saturation = s.saturation + 0.35
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         return {cc}
     end,
-    Cinematic = function()
+    Cinematic = function(s)
         local cc = newCC("Cinematic")
-        cc.Brightness = -0.02; cc.Contrast = 0.12; cc.Saturation = -0.1
-        cc.TintColor = Color3.fromRGB(255,240,220)
-        local b = newBloom("Cinematic"); b.Intensity = 0.5; b.Size = 30; b.Threshold = 1.0
+        cc.Brightness = s.brightness - 0.02
+        cc.Contrast = s.contrast + 0.12
+        cc.Saturation = s.saturation - 0.1
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Cinematic")
+        b.Intensity = s.bloomIntensity; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
         local d = newDOF("Cinematic")
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,b,d}
     end,
-    Night = function()
+    Night = function(s)
         local cc = newCC("Night")
-        cc.Brightness = -0.12; cc.Contrast = 0.15; cc.Saturation = -0.3
-        cc.TintColor = Color3.fromRGB(150,180,255)
-        local b = newBloom("Night"); b.Intensity = 0.35; b.Size = 18; b.Threshold = 0.8
+        cc.Brightness = s.brightness - 0.12
+        cc.Contrast = s.contrast + 0.15
+        cc.Saturation = s.saturation - 0.3
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Night")
+        b.Intensity = s.bloomIntensity; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
         return {cc,b}
     end,
-    Warm = function()
+    Warm = function(s)
         local cc = newCC("Warm")
-        cc.Brightness = 0.04; cc.Contrast = 0.05; cc.Saturation = 0.15
-        cc.TintColor = Color3.fromRGB(255,200,130)
+        cc.Brightness = s.brightness + 0.04
+        cc.Contrast = s.contrast + 0.05
+        cc.Saturation = s.saturation + 0.15
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         return {cc}
     end,
-    Cold = function()
+    Cold = function(s)
         local cc = newCC("Cold")
-        cc.Brightness = 0.0; cc.Contrast = 0.1; cc.Saturation = -0.15
-        cc.TintColor = Color3.fromRGB(170,210,255)
+        cc.Brightness = s.brightness
+        cc.Contrast = s.contrast + 0.1
+        cc.Saturation = s.saturation - 0.15
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         return {cc}
     end,
-    Anime = function()
+    Anime = function(s)
         local cc = newCC("Anime")
-        cc.Brightness = 0.08; cc.Contrast = 0.25; cc.Saturation = 0.55
-        cc.TintColor = Color3.fromRGB(255,240,255)
-        local b = newBloom("Anime"); b.Intensity = 0.9; b.Size = 40; b.Threshold = 0.85
-        local s = newSun("Anime"); s.Intensity = 0.2
-        return {cc,b,s}
+        cc.Brightness = s.brightness + 0.08
+        cc.Contrast = s.contrast + 0.25
+        cc.Saturation = s.saturation + 0.55
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Anime")
+        b.Intensity = s.bloomIntensity; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
+        local sn = newSun("Anime")
+        sn.Intensity = s.sunIntensity; sn.Spread = s.sunSpread
+        return {cc,b,sn}
     end,
-    Noir = function()
+    Noir = function(s)
         local cc = newCC("Noir")
-        cc.Brightness = -0.05; cc.Contrast = 0.45; cc.Saturation = -1
-        cc.TintColor = Color3.fromRGB(220,220,220)
+        cc.Brightness = s.brightness - 0.05
+        cc.Contrast = s.contrast + 0.45
+        cc.Saturation = -1
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         local d = newDOF("Noir")
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,d}
     end,
-    Neon = function()
+    Neon = function(s)
         local cc = newCC("Neon")
-        cc.Brightness = 0.05; cc.Contrast = 0.2; cc.Saturation = 0.7
-        cc.TintColor = Color3.fromRGB(220,180,255)
-        local b = newBloom("Neon"); b.Intensity = 1.2; b.Size = 36; b.Threshold = 0.7
+        cc.Brightness = s.brightness + 0.05
+        cc.Contrast = s.contrast + 0.2
+        cc.Saturation = s.saturation + 0.7
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Neon")
+        b.Intensity = s.bloomIntensity + 0.6; b.Size = s.bloomSize + 12; b.Threshold = s.bloomThreshold - 0.2
         return {cc,b}
     end,
-    Dream = function()
+    Dream = function(s)
         local cc = newCC("Dream")
-        cc.Brightness = 0.06; cc.Contrast = -0.05; cc.Saturation = 0.25
-        cc.TintColor = Color3.fromRGB(255,220,240)
-        local b = newBloom("Dream"); b.Intensity = 0.7; b.Size = 28; b.Threshold = 0.85
+        cc.Brightness = s.brightness + 0.06
+        cc.Contrast = s.contrast - 0.05
+        cc.Saturation = s.saturation + 0.25
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Dream")
+        b.Intensity = s.bloomIntensity + 0.1; b.Size = s.bloomSize + 4; b.Threshold = s.bloomThreshold - 0.05
         local d = newDOF("Dream")
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,b,d}
     end,
-    Blur = function()
-        local bl = newBlur("Blur"); bl.Size = 16
-        return {bl}
+    Retro = function(s)
+        local cc = newCC("Retro")
+        cc.Brightness = s.brightness + 0.02
+        cc.Contrast = s.contrast + 0.35
+        cc.Saturation = s.saturation + 0.1
+        cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
+        local b = newBloom("Retro")
+        b.Intensity = s.bloomIntensity + 0.2; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
+        return {cc,b}
+    end,
+    Sunset = function(s)
+        local cc = newCC("Sunset")
+        cc.Brightness = s.brightness + 0.06
+        cc.Contrast = s.contrast + 0.15
+        cc.Saturation = s.saturation + 0.3
+        cc.TintColor = Color3.fromRGB(s.tintR, math.floor(s.tintG * 0.8), math.floor(s.tintB * 0.5))
+        local sn = newSun("Sunset")
+        sn.Intensity = s.sunIntensity + 0.15; sn.Spread = s.sunSpread
+        return {cc,sn}
+    end,
+    PurpleHaze = function(s)
+        local cc = newCC("PurpleHaze")
+        cc.Brightness = s.brightness + 0.04
+        cc.Contrast = s.contrast + 0.2
+        cc.Saturation = s.saturation + 0.4
+        cc.TintColor = Color3.fromRGB(200, 150, 255)
+        local b = newBloom("PurpleHaze")
+        b.Intensity = s.bloomIntensity + 0.3; b.Size = s.bloomSize + 6; b.Threshold = s.bloomThreshold
+        return {cc,b}
+    end,
+    GreenMatrix = function(s)
+        local cc = newCC("GreenMatrix")
+        cc.Brightness = s.brightness
+        cc.Contrast = s.contrast + 0.3
+        cc.Saturation = s.saturation + 0.2
+        cc.TintColor = Color3.fromRGB(120, 255, 160)
+        local b = newBloom("GreenMatrix")
+        b.Intensity = s.bloomIntensity + 0.2; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
+        return {cc,b}
+    end,
+    OldFilm = function(s)
+        local cc = newCC("OldFilm")
+        cc.Brightness = s.brightness - 0.03
+        cc.Contrast = s.contrast + 0.15
+        cc.Saturation = s.saturation - 0.6
+        cc.TintColor = Color3.fromRGB(240, 220, 180)
+        local d = newDOF("OldFilm")
+        d.FarIntensity = s.dofFar + 0.1; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
+        return {cc,d}
     end,
 }
+
+function Shader.getSettings(name)
+    if not Shader.settings[name] then
+        local t = {}
+        for k, v in pairs(Shader.defaults) do t[k] = v end
+        Shader.settings[name] = t
+    end
+    return Shader.settings[name]
+end
 
 function Shader.activate(name, state)
     local def = Shader.defs[name]
     if not def then return end
     if state then
         if Shader.active[name] then return end
-        local list = def()
+        local s = Shader.getSettings(name)
+        local list = def(s)
         for _, i in ipairs(list) do i.Enabled = true end
         Shader.active[name] = list
     else
@@ -156,6 +234,12 @@ function Shader.activate(name, state)
         end
         Shader.active[name] = nil
     end
+end
+
+function Shader.refresh(name)
+    if not Shader.active[name] then return end
+    Shader.activate(name, false)
+    Shader.activate(name, true)
 end
 
 function Shader.clearAll()
@@ -203,15 +287,14 @@ local function StartHub()
     ScreenGui.ResetOnSpawn = false
 
     local MainFrame = Instance.new("Frame", ScreenGui)
-    MainFrame.Size = UDim2.new(0, 420, 0, 560)
-    MainFrame.Position = UDim2.new(0.5, -210, 0.5, -280)
+    MainFrame.Size = UDim2.new(0, 440, 0, 580)
+    MainFrame.Position = UDim2.new(0.5, -220, 0.5, -290)
     MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
     MainFrame.BorderSizePixel = 0
     MainFrame.Active = true
     Instance.new("UIStroke", MainFrame).Color = Color3.fromRGB(0, 255, 255)
     Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 6)
 
-    -- close
     local CloseBtn = Instance.new("TextButton", MainFrame)
     CloseBtn.Size = UDim2.new(0, 40, 0, 40)
     CloseBtn.Position = UDim2.new(1, -46, 0, 6)
@@ -223,7 +306,6 @@ local function StartHub()
     CloseBtn.ZIndex = 10
     Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 8)
 
-    -- open
     local OpenBtn = Instance.new("TextButton", ScreenGui)
     OpenBtn.Size = UDim2.new(0, 80, 0, 44)
     OpenBtn.Position = UDim2.new(0, 10, 0.5, -22)
@@ -238,15 +320,12 @@ local function StartHub()
     Instance.new("UIStroke", OpenBtn).Color = Color3.fromRGB(0, 255, 255)
 
     CloseBtn.MouseButton1Click:Connect(function()
-        MainFrame.Visible = false
-        OpenBtn.Visible = true
+        MainFrame.Visible = false; OpenBtn.Visible = true
     end)
     OpenBtn.MouseButton1Click:Connect(function()
-        MainFrame.Visible = true
-        OpenBtn.Visible = false
+        MainFrame.Visible = true; OpenBtn.Visible = false
     end)
 
-    -- drag
     local dragToggle, dragStart, startPos
     MainFrame.InputBegan:Connect(function(i)
         if i.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -263,7 +342,6 @@ local function StartHub()
         if i.UserInputType == Enum.UserInputType.MouseButton1 then dragToggle = false end
     end)
 
-    -- resizer
     local Resizer = Instance.new("TextButton", MainFrame)
     Resizer.Size = UDim2.new(0, 15, 0, 15)
     Resizer.Position = UDim2.new(1, -15, 1, -15)
@@ -282,7 +360,6 @@ local function StartHub()
         if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSize = false end
     end)
 
-    -- tabs
     local TabBar = Instance.new("Frame", MainFrame)
     TabBar.Size = UDim2.new(1, -8, 0, 40)
     TabBar.Position = UDim2.new(0, 4, 0, 46)
@@ -339,7 +416,6 @@ local function StartHub()
     for n, b in pairs(tabBtns) do b.MouseButton1Click:Connect(function() switchTab(n) end) end
     switchTab("MAIN")
 
-    -- helpers
     local function CreateTabLabel(t, p)
         local f = Instance.new("Frame", p)
         f.Size = UDim2.new(0.95, 0, 0, 30)
@@ -372,9 +448,7 @@ local function StartHub()
 
     local function CreateInfoBox(parent, size, pos, text, alignment)
         local f = Instance.new("Frame", parent)
-        f.Size = size
-        f.Position = pos
-        f.BackgroundTransparency = 1
+        f.Size = size; f.Position = pos; f.BackgroundTransparency = 1
         Instance.new("UIStroke", f).Color = Color3.fromRGB(0, 255, 255)
         local l = Instance.new("TextLabel", f)
         l.Size = UDim2.new(1, -10, 1, -10)
@@ -407,23 +481,9 @@ local function StartHub()
         "Я делал скрипт 1, не имея навыков. я тестировал скрипт на инжекторе XENO, DELTA. скажем скрипт был создан для РАСТЯГА, ПВП, FOV, КФГ-ШЕЙДЕРЫ. благодарю тех кто мотивировал делать скрипт KIRPICH , SERQ , CLAN. большое спасибо за мотивирование продолжать делать скрипт дальше! BY Fanat00False",
         Enum.TextXAlignment.Left)
 
-    local bClearSh = CreateBtn(mainScroll, "CLEAR ALL SHADERS")
-    bClearSh.MouseButton1Click:Connect(function()
-        Shader.clearAll()
-        -- сброс кнопок шейдеров
-        if _G._kfgShaderBtns then
-            for _, ref in pairs(_G._kfgShaderBtns) do
-                ref.on = false
-                ref.btn.Text = ref.name .. " [OFF]"
-                ref.stroke.Color = Color3.fromRGB(60, 60, 60)
-            end
-        end
-    end)
-
     -- ================= FUN =================
     local funScroll = scrolls["FUN"]
 
-    -- HITBOX
     local tHit = CreateTabLabel("HITBOX SYSTEM", funScroll)
     local bRed, sr = CreateBtn(tHit, "RED")
     local bGrn, sg = CreateBtn(tHit, "GREEN")
@@ -479,7 +539,6 @@ local function StartHub()
     bRGB.MouseButton1Click:Connect(function() clearHB(); disableHB(); isRGB = true; srgb.Color = Color3.new(0,1,1); enableHB() end)
     bHOff.MouseButton1Click:Connect(function() clearHB(); disableHB() end)
 
-    -- CAMERA
     local tCam = CreateTabLabel("CAMERA SETTINGS", funScroll)
     local bThird, st3 = CreateBtn(tCam, "3RD PERSON [OFF]")
     local is3rd = false
@@ -496,7 +555,6 @@ local function StartHub()
         end
     end)
 
-    -- BEAM MOVE
     local tBeam = CreateTabLabel("BEAM MOVE", funScroll)
     local bBeam, sbm = CreateBtn(tBeam, "BEAM MOVE [ON]")
     local beamEnabled = true
@@ -512,7 +570,6 @@ local function StartHub()
         end
     end)
 
-    -- FURTHER REACH
     local tFR = CreateTabLabel("FURTHER REACH", funScroll)
     local bFR, sfr = CreateBtn(tFR, "FURTHER REACH [OFF]")
     bFR.MouseButton1Click:Connect(function()
@@ -562,7 +619,6 @@ local function StartHub()
         end
     end)
 
-    -- GRAB 4 SEC
     local tGrab = CreateTabLabel("GRAB 4 SEC", funScroll)
     local bGrab, sgrab = CreateBtn(tGrab, "GRAB 4 SEC [OFF]")
     bGrab.MouseButton1Click:Connect(function()
@@ -609,7 +665,6 @@ local function StartHub()
         end
     end)
 
-    -- ANTI GRAB
     local tAntiGrab = CreateTabLabel("ANTI GRAB", funScroll)
     local bAntiGrab, santigrab = CreateBtn(tAntiGrab, "ANTI GRAB [OFF]")
     local autoStruggleConn = nil
@@ -705,7 +760,6 @@ local function StartHub()
         end
     end)
 
-    -- PALLET PAINT
     local tPallet = CreateTabLabel("PALLET PAINT", pvpScroll)
     local bPallet, spallet = CreateBtn(tPallet, "PALLET PAINT [OFF]")
     bPallet.MouseButton1Click:Connect(function()
@@ -830,53 +884,283 @@ local function StartHub()
         end)
     end
 
-    -- ================= SHADER =================
+    -- ================= SHADER TAB (collapsible + settings) =================
     local shScroll = scrolls["SHADER"]
-    local tPost = CreateTabLabel("POST-PROCESSING SHADERS", shScroll)
-    local shaderNames = {"Vivid","Cinematic","Night","Warm","Cold","Anime","Noir","Neon","Dream","Blur"}
-    _G._kfgShaderBtns = {}
-    for _, name in ipairs(shaderNames) do
-        local b, s = CreateBtn(tPost, name .. " [OFF]")
-        local ref = {btn = b, stroke = s, on = false, name = name}
-        _G._kfgShaderBtns[name] = ref
-        b.MouseButton1Click:Connect(function()
-            ref.on = not ref.on
-            if ref.on then
+
+    -- helper: slider
+    local function makeSlider(parent, labelText, min, max, default, onChanged)
+        local f = Instance.new("Frame", parent)
+        f.Size = UDim2.new(1, 0, 0, 44)
+        f.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+        f.BorderSizePixel = 0
+        Instance.new("UICorner", f).CornerRadius = UDim.new(0, 4)
+        local l = Instance.new("TextLabel", f)
+        l.Size = UDim2.new(0.45, -4, 0, 16)
+        l.Position = UDim2.new(0, 6, 0, 2)
+        l.BackgroundTransparency = 1
+        l.Text = labelText
+        l.TextColor3 = Color3.fromRGB(0, 220, 220)
+        l.Font = Enum.Font.Code
+        l.TextSize = 12
+        l.TextXAlignment = Enum.TextXAlignment.Left
+        local v = Instance.new("TextLabel", f)
+        v.Size = UDim2.new(0.2, 0, 0, 16)
+        v.Position = UDim2.new(0.8, 0, 0, 2)
+        v.BackgroundTransparency = 1
+        v.Text = tostring(default)
+        v.TextColor3 = Color3.fromRGB(255, 255, 255)
+        v.Font = Enum.Font.Code
+        v.TextSize = 12
+        v.TextXAlignment = Enum.TextXAlignment.Right
+
+        local bar = Instance.new("Frame", f)
+        bar.Size = UDim2.new(1, -12, 0, 12)
+        bar.Position = UDim2.new(0, 6, 0, 24)
+        bar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        bar.BorderSizePixel = 0
+        Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 3)
+
+        local fill = Instance.new("Frame", bar)
+        fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+        fill.BackgroundColor3 = Color3.fromRGB(0, 200, 200)
+        fill.BorderSizePixel = 0
+        Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 3)
+
+        local val = default
+        local dragging = false
+        local function setFromX(x)
+            local abs = bar.AbsolutePosition.X
+            local w = bar.AbsoluteSize.X
+            local rel = math.clamp((x - abs) / w, 0, 1)
+            val = min + (max - min) * rel
+            fill.Size = UDim2.new(rel, 0, 1, 0)
+            v.Text = string.format("%.2f", val)
+            onChanged(val)
+        end
+        bar.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = true; setFromX(i.Position.X)
+            end
+        end)
+        UIS.InputChanged:Connect(function(i)
+            if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
+                setFromX(i.Position.X)
+            end
+        end)
+        UIS.InputEnded:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+        end)
+        return f
+    end
+
+    -- helper: collapsible group
+    local function makeGroup(parent, title, expandedDefault)
+        local group = Instance.new("Frame", parent)
+        group.Size = UDim2.new(0.96, 0, 0, 30)
+        group.BackgroundTransparency = 1
+        group.AutomaticSize = Enum.AutomaticSize.Y
+        local layout = Instance.new("UIListLayout", group)
+        layout.Padding = UDim.new(0, 6)
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+        layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+        local header = Instance.new("TextButton", group)
+        header.Size = UDim2.new(1, 0, 0, 30)
+        header.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+        header.Text = "▼ " .. title
+        header.TextColor3 = Color3.new(0, 1, 1)
+        header.Font = Enum.Font.Code
+        header.TextSize = 14
+        header.TextXAlignment = Enum.TextXAlignment.Left
+        header.AutoButtonColor = false
+        Instance.new("UICorner", header).CornerRadius = UDim.new(0, 4)
+        local hStroke = Instance.new("UIStroke", header)
+        hStroke.Color = Color3.fromRGB(0, 180, 180)
+
+        local body = Instance.new("Frame", group)
+        body.Size = UDim2.new(1, -8, 0, 0)
+        body.BackgroundTransparency = 1
+        body.AutomaticSize = Enum.AutomaticSize.Y
+        body.Visible = expandedDefault
+        local bLayout = Instance.new("UIListLayout", body)
+        bLayout.Padding = UDim.new(0, 4)
+        bLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        bLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+        local expanded = expandedDefault
+        header.MouseButton1Click:Connect(function()
+            expanded = not expanded
+            body.Visible = expanded
+            header.Text = (expanded and "▼ " or "▶ ") .. title
+        end)
+        return group, body, header
+    end
+
+    -- helper: shader row with settings
+    local function makeShaderRow(parent, name)
+        local row = Instance.new("Frame", parent)
+        row.Size = UDim2.new(1, 0, 0, 38)
+        row.BackgroundTransparency = 1
+        local rowLayout = Instance.new("UIListLayout", row)
+        rowLayout.FillDirection = Enum.FillDirection.Horizontal
+        rowLayout.Padding = UDim.new(0, 4)
+        rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+        local btn = Instance.new("TextButton", row)
+        btn.Size = UDim2.new(0.78, 0, 1, 0)
+        btn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        btn.TextColor3 = Color3.new(1, 1, 1)
+        btn.Text = name .. " [OFF]"
+        btn.Font = Enum.Font.Code
+        btn.TextSize = 14
+        btn.AutoButtonColor = false
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+        local stroke = Instance.new("UIStroke", btn)
+        stroke.Color = Color3.fromRGB(60, 60, 60)
+
+        local gear = Instance.new("TextButton", row)
+        gear.Size = UDim2.new(0.2, 0, 1, 0)
+        gear.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        gear.TextColor3 = Color3.new(0, 1, 1)
+        gear.Text = "⚙"
+        gear.Font = Enum.Font.GothamBold
+        gear.TextSize = 16
+        gear.AutoButtonColor = false
+        Instance.new("UICorner", gear).CornerRadius = UDim.new(0, 4)
+        local gStroke = Instance.new("UIStroke", gear)
+        gStroke.Color = Color3.fromRGB(60, 60, 60)
+
+        -- settings panel
+        local panel = Instance.new("Frame", parent)
+        panel.Size = UDim2.new(0.96, 0, 0, 0)
+        panel.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+        panel.BorderSizePixel = 0
+        panel.Visible = false
+        panel.AutomaticSize = Enum.AutomaticSize.Y
+        Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 4)
+        Instance.new("UIStroke", panel).Color = Color3.fromRGB(0, 120, 120)
+        local pLayout = Instance.new("UIListLayout", panel)
+        pLayout.Padding = UDim.new(0, 4)
+        pLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        pLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+        local state = false
+        local settings = Shader.getSettings(name)
+
+        local function applySetting(key, val)
+            settings[key] = val
+            if state then Shader.refresh(name) end
+        end
+
+        btn.MouseButton1Click:Connect(function()
+            state = not state
+            if state then
                 Shader.activate(name, true)
-                ref.btn.Text = name .. " [ON]"
-                ref.stroke.Color = Color3.new(0,1,1)
+                btn.Text = name .. " [ON]"
+                stroke.Color = Color3.new(0, 1, 1)
             else
                 Shader.activate(name, false)
-                ref.btn.Text = name .. " [OFF]"
-                ref.stroke.Color = Color3.fromRGB(60,60,60)
+                btn.Text = name .. " [OFF]"
+                stroke.Color = Color3.fromRGB(60, 60, 60)
             end
         end)
+
+        gear.MouseButton1Click:Connect(function()
+            panel.Visible = not panel.Visible
+            gStroke.Color = panel.Visible and Color3.new(0, 1, 1) or Color3.fromRGB(60, 60, 60)
+        end)
+
+        -- sliders
+        local padding = Instance.new("Frame", panel)
+        padding.Size = UDim2.new(1, -8, 0, 0); padding.BackgroundTransparency = 1
+        padding.AutomaticSize = Enum.AutomaticSize.Y
+        local padL = Instance.new("UIListLayout", padding)
+        padL.Padding = UDim.new(0, 4)
+        padL.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        -- не даём панели схлопнуться
+        local pPad = Instance.new("UIPadding", panel)
+        pPad.PaddingTop = UDim.new(0, 6)
+        pPad.PaddingBottom = UDim.new(0, 6)
+
+        local sliderHolder = Instance.new("Frame", panel)
+        sliderHolder.Size = UDim2.new(1, -8, 0, 0)
+        sliderHolder.BackgroundTransparency = 1
+        sliderHolder.AutomaticSize = Enum.AutomaticSize.Y
+        local sLayout = Instance.new("UIListLayout", sliderHolder)
+        sLayout.Padding = UDim.new(0, 4)
+        sLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+        makeSlider(sliderHolder, "Brightness", -1, 1, settings.brightness, function(v) applySetting("brightness", v) end)
+        makeSlider(sliderHolder, "Contrast", -1, 1, settings.contrast, function(v) applySetting("contrast", v) end)
+        makeSlider(sliderHolder, "Saturation", -1, 1, settings.saturation, function(v) applySetting("saturation", v) end)
+        makeSlider(sliderHolder, "Tint R", 0, 255, settings.tintR, function(v) applySetting("tintR", math.floor(v)) end)
+        makeSlider(sliderHolder, "Tint G", 0, 255, settings.tintG, function(v) applySetting("tintG", math.floor(v)) end)
+        makeSlider(sliderHolder, "Tint B", 0, 255, settings.tintB, function(v) applySetting("tintB", math.floor(v)) end)
+        makeSlider(sliderHolder, "Bloom Intensity", 0, 2, settings.bloomIntensity, function(v) applySetting("bloomIntensity", v) end)
+        makeSlider(sliderHolder, "Bloom Size", 0, 60, settings.bloomSize, function(v) applySetting("bloomSize", math.floor(v)) end)
+        makeSlider(sliderHolder, "Bloom Threshold", 0, 1, settings.bloomThreshold, function(v) applySetting("bloomThreshold", v) end)
+        makeSlider(sliderHolder, "Sun Intensity", 0, 1, settings.sunIntensity, function(v) applySetting("sunIntensity", v) end)
+        makeSlider(sliderHolder, "Sun Spread", 0, 1, settings.sunSpread, function(v) applySetting("sunSpread", v) end)
+        makeSlider(sliderHolder, "DOF Far", 0, 1, settings.dofFar, function(v) applySetting("dofFar", v) end)
+        makeSlider(sliderHolder, "DOF Focus", 1, 100, settings.dofFocus, function(v) applySetting("dofFocus", v) end)
+        makeSlider(sliderHolder, "DOF Radius", 0, 50, settings.dofRadius, function(v) applySetting("dofRadius", v) end)
+        makeSlider(sliderHolder, "DOF Near", 0, 1, settings.dofNear, function(v) applySetting("dofNear", v) end)
+
+        return row, panel, btn, stroke, state
     end
 
-    local tCombo = CreateTabLabel("COMBOS", shScroll)
-    local comboNames = {
-        {"Anime+Neon", {"Anime","Neon"}},
-        {"Cinematic+Dream", {"Cinematic","Dream"}},
-        {"Noir+Blur", {"Noir","Blur"}},
-        {"Vivid+Cold", {"Vivid","Cold"}},
+    -- групповая структура
+    local shaderGroups = {
+        {title = "COLOR / FILM", shaders = {"Vivid","Cinematic","Night","Warm","Cold","Noir","OldFilm"}},
+        {title = "STYLIZED", shaders = {"Anime","Neon","Dream","Sunset","PurpleHaze","GreenMatrix"}},
+        {title = "COMBOS", combos = {
+            {"Anime+Neon", {"Anime","Neon"}},
+            {"Cinematic+Dream", {"Cinematic","Dream"}},
+            {"Noir+OldFilm", {"Noir","OldFilm"}},
+            {"Vivid+Cold", {"Vivid","Cold"}},
+            {"Sunset+Neon", {"Sunset","Neon"}},
+        }},
     }
-    for _, pair in ipairs(comboNames) do
-        local label, parts = pair[1], pair[2]
-        local b, s = CreateBtn(tCombo, label .. " [OFF]")
-        local on = false
-        b.MouseButton1Click:Connect(function()
-            on = not on
-            if on then
-                for _, p in ipairs(parts) do Shader.activate(p, true) end
-                b.Text = label .. " [ON]"; s.Color = Color3.new(0,1,1)
-            else
-                for _, p in ipairs(parts) do Shader.activate(p, false) end
-                b.Text = label .. " [OFF]"; s.Color = Color3.fromRGB(60,60,60)
+
+    local allRows = {}
+    for _, g in ipairs(shaderGroups) do
+        local group, body, header = makeGroup(shScroll, g.title, true)
+        if g.shaders then
+            for _, name in ipairs(g.shaders) do
+                local row, panel, btn, stroke, state = makeShaderRow(body, name)
+                table.insert(allRows, {name = name, btn = btn, stroke = stroke, panel = panel, row = row})
             end
-        end)
+        end
+        if g.combos then
+            for _, pair in ipairs(g.combos) do
+                local label, parts = pair[1], pair[2]
+                local b, s = CreateBtn(body, label .. " [OFF]")
+                local on = false
+                b.MouseButton1Click:Connect(function()
+                    on = not on
+                    if on then
+                        for _, p in ipairs(parts) do Shader.activate(p, true) end
+                        b.Text = label .. " [ON]"; s.Color = Color3.new(0,1,1)
+                    else
+                        for _, p in ipairs(parts) do Shader.activate(p, false) end
+                        b.Text = label .. " [OFF]"; s.Color = Color3.fromRGB(60,60,60)
+                    end
+                end)
+            end
+        end
     end
 
-    -- toggle key
+    -- ================= MAIN: clear all shaders =================
+    local bClearSh = CreateBtn(mainScroll, "CLEAR ALL SHADERS")
+    bClearSh.MouseButton1Click:Connect(function()
+        Shader.clearAll()
+        for _, ref in ipairs(allRows) do
+            ref.btn.Text = ref.name .. " [OFF]"
+            ref.stroke.Color = Color3.fromRGB(60, 60, 60)
+        end
+    end)
+
     UIS.InputBegan:Connect(function(input)
         if input.KeyCode == TOGGLE_KEY then
             MainFrame.Visible = not MainFrame.Visible

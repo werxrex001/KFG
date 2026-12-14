@@ -479,7 +479,7 @@ local function StartHub()
         "Социальные сети:\n\nTG: Fanat00False\nRoblox: XmagnagX200Q5\nDiscord: fanat00true_97124\n\nBY BLOXYMORI",
         Enum.TextXAlignment.Left)
     CreateInfoBox(mainScroll, UDim2.new(0.95, 0, 0, 40), UDim2.new(0, 0, 0, 0),
-        "Скрипт был создан в развлекательных целях добавлено:VISUAL , PVP , FUN , SHADERS , SMOOTHING 16x",
+        "Скрипт был создан в развлекательных целях добавлено:VISUAL , PVP , FUN , SHADERS",
         Enum.TextXAlignment.Center)
     CreateInfoBox(mainScroll, UDim2.new(0.95, 0, 0, 160), UDim2.new(0, 0, 0, 0),
         "Я делал скрипт 1, не имея навыков. я тестировал скрипт на инжекторе XENO, DELTA. скажем скрипт был создан для РАСТЯГА, ПВП, FOV, КФГ-ШЕЙДЕРЫ. благодарю тех кто мотивировал делать скрипт KIRPICH , SERQ , CLAN. большое спасибо за мотивирование продолжать делать скрипт дальше! BY BLOXYMORI",
@@ -715,98 +715,6 @@ local function StartHub()
                 end
             end
         end
-    end)
-
-    -- SMOOTHING 16x
-    local tSmooth = CreateTabLabel("SMOOTHING 16x", funScroll)
-    local bSmooth, sSmooth = CreateBtn(tSmooth, "SMOOTHING 16x [OFF]")
-    local bSmoothAdv, sSmoothAdv = CreateBtn(tSmooth, "ADVANCED [OFF]")
-    local smoothEnabled = false
-    local smoothAdv = false
-    local smoothConns = {}
-    local smoothEffects = {}
-    local SMOOTH_STEPS = 16
-
-    local function ensureSmoothEffects()
-        if #smoothEffects > 0 then return end
-        local blur = Instance.new("BlurEffect")
-        blur.Name = "KFG_Smooth_Blur"; blur.Size = 1.5; blur.Enabled = false; blur.Parent = Lighting
-        local dof = Instance.new("DepthOfFieldEffect")
-        dof.Name = "KFG_Smooth_DOF"; dof.FarIntensity = 0.08; dof.FocusDistance = 30
-        dof.InFocusRadius = 25; dof.NearIntensity = 0.05; dof.Enabled = false; dof.Parent = Lighting
-        local cc = Instance.new("ColorCorrectionEffect")
-        cc.Name = "KFG_Smooth_CC"; cc.Brightness = 0.01; cc.Contrast = 0.02; cc.Saturation = 0.05
-        cc.Enabled = false; cc.Parent = Lighting
-        smoothEffects = {blur, dof, cc}
-    end
-
-    local function disableSmooth()
-        for _, c in ipairs(smoothConns) do pcall(function() c:Disconnect() end) end
-        smoothConns = {}
-        for _, e in ipairs(smoothEffects) do
-            if e and e.Parent then e.Enabled = false end
-        end
-    end
-
-    local function enableSmooth()
-        ensureSmoothEffects()
-        for _, e in ipairs(smoothEffects) do
-            if e and e.Parent then e.Enabled = true end
-        end
-        local lastCF = Camera.CFrame
-        local renderConn = RunService.RenderStepped:Connect(function(dt)
-            if not smoothEnabled then return end
-            local target = Camera.CFrame
-            if smoothAdv then
-                local step = 1 / SMOOTH_STEPS
-                local interp = lastCF:Lerp(target, math.clamp(dt * 30, 0, 1))
-                lastCF = lastCF:Lerp(interp, step)
-                Camera.CFrame = lastCF
-            else
-                lastCF = lastCF:Lerp(target, math.clamp(dt * 60, 0, 1))
-                Camera.CFrame = lastCF
-            end
-        end)
-        table.insert(smoothConns, renderConn)
-        if smoothAdv then
-            local jitterConn = RunService.RenderStepped:Connect(function()
-                if not smoothEnabled then return end
-                local j = 0.0005
-                Camera.CFrame = Camera.CFrame * CFrame.new(
-                    (math.random() - 0.5) * j,
-                    (math.random() - 0.5) * j, 0)
-            end)
-            table.insert(smoothConns, jitterConn)
-        end
-    end
-
-    bSmooth.MouseButton1Click:Connect(function()
-        smoothEnabled = not smoothEnabled
-        if smoothEnabled then
-            enableSmooth()
-            bSmooth.Text = "SMOOTHING 16x [ON]"; sSmooth.Color = Color3.new(0,1,1)
-        else
-            disableSmooth()
-            bSmooth.Text = "SMOOTHING 16x [OFF]"; sSmooth.Color = Color3.fromRGB(60,60,60)
-            smoothAdv = false
-            bSmoothAdv.Text = "ADVANCED [OFF]"; sSmoothAdv.Color = Color3.fromRGB(60,60,60)
-        end
-    end)
-
-    bSmoothAdv.MouseButton1Click:Connect(function()
-        if not smoothEnabled then
-            smoothEnabled = true
-            enableSmooth()
-            bSmooth.Text = "SMOOTHING 16x [ON]"; sSmooth.Color = Color3.new(0,1,1)
-        end
-        smoothAdv = not smoothAdv
-        if smoothAdv then
-            bSmoothAdv.Text = "ADVANCED [ON]"; sSmoothAdv.Color = Color3.new(0,1,1)
-        else
-            bSmoothAdv.Text = "ADVANCED [OFF]"; sSmoothAdv.Color = Color3.fromRGB(60,60,60)
-        end
-        disableSmooth()
-        enableSmooth()
     end)
 
     -- ================= PVP =================

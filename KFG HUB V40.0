@@ -1,15 +1,14 @@
--- KFG HUB V41.0 | by bloxymori
--- RightControl = toggle hub | Escape = close
+-- KFG HUB V40.0 | full + shaders + settings + collapse | @GALA_KTIK2
 local TOGGLE_KEY = Enum.KeyCode.RightControl
 local RES_VALUE  = 0.90
 
-local UIS         = game:GetService("UserInputService")
-local CoreGui     = game:GetService("CoreGui")
-local RunService  = game:GetService("RunService")
-local Lighting    = game:GetService("Lighting")
-local Players     = game:GetService("Players")
-local Tween       = game:GetService("TweenService")
-local Camera      = workspace.CurrentCamera
+local UIS        = game:GetService("UserInputService")
+local CoreGui    = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+local Lighting   = game:GetService("Lighting")
+local Players    = game:GetService("Players")
+local Tween      = game:GetService("TweenService")
+local Camera     = workspace.CurrentCamera
 local LocalPlayer = Players.LocalPlayer
 
 getgenv().Resolution = { [".gg/scripters"] = RES_VALUE }
@@ -20,36 +19,51 @@ for _, n in ipairs({"KFG_HUB","KFG_KeySystem","DraggableStats","KFG_KeyStrokes"}
 end
 
 -- =========================================================================
--- SHADER ENGINE
+-- SHADER ENGINE (with settings)
 -- =========================================================================
-local Shader = { active = {}, defs = {}, settings = {}, defaults = {
-    brightness = 0, contrast = 0, saturation = 0,
-    tintR = 255, tintG = 255, tintB = 255,
-    bloomIntensity = 0.6, bloomSize = 24, bloomThreshold = 0.9,
-    sunIntensity = 0.14, sunSpread = 0.8,
-    dofFar = 0.15, dofFocus = 15, dofRadius = 10, dofNear = 0.3,
-}}
+local Shader = { active = {}, defs = {}, settings = {} }
 
-local function newCC(n)
+local function newCC(name)
     local e = Instance.new("ColorCorrectionEffect")
-    e.Name = "KFG_CC_"..n; e.Enabled = false; e.Parent = Lighting; return e
+    e.Name = "KFG_CC_" .. name; e.Enabled = false; e.Parent = Lighting
+    return e
 end
-local function newBloom(n)
+local function newBloom(name)
     local e = Instance.new("BloomEffect")
-    e.Name = "KFG_Bloom_"..n; e.Enabled = false
-    e.Intensity = 0.6; e.Size = 24; e.Threshold = 0.9; e.Parent = Lighting; return e
+    e.Name = "KFG_Bloom_" .. name; e.Enabled = false
+    e.Intensity = 0.6; e.Size = 24; e.Threshold = 0.9; e.Parent = Lighting
+    return e
 end
-local function newSun(n)
+local function newSun(name)
     local e = Instance.new("SunRaysEffect")
-    e.Name = "KFG_Sun_"..n; e.Enabled = false
-    e.Intensity = 0.14; e.Spread = 0.8; e.Parent = Lighting; return e
+    e.Name = "KFG_Sun_" .. name; e.Enabled = false
+    e.Intensity = 0.14; e.Spread = 0.8; e.Parent = Lighting
+    return e
 end
-local function newDOF(n)
+local function newDOF(name)
     local e = Instance.new("DepthOfFieldEffect")
-    e.Name = "KFG_DOF_"..n; e.Enabled = false
+    e.Name = "KFG_DOF_" .. name; e.Enabled = false
     e.FarIntensity = 0.15; e.FocusDistance = 15; e.InFocusRadius = 10; e.NearIntensity = 0.3
-    e.Parent = Lighting; return e
+    e.Parent = Lighting
+    return e
 end
+
+-- дефолтные настройки на шейдер
+Shader.defaults = {
+    brightness = 0,
+    contrast = 0,
+    saturation = 0,
+    tintR = 255, tintG = 255, tintB = 255,
+    bloomIntensity = 0.6,
+    bloomSize = 24,
+    bloomThreshold = 0.9,
+    sunIntensity = 0.14,
+    sunSpread = 0.8,
+    dofFar = 0.15,
+    dofFocus = 15,
+    dofRadius = 10,
+    dofNear = 0.3,
+}
 
 Shader.defs = {
     Vivid = function(s)
@@ -69,8 +83,7 @@ Shader.defs = {
         local b = newBloom("Cinematic")
         b.Intensity = s.bloomIntensity; b.Size = s.bloomSize; b.Threshold = s.bloomThreshold
         local d = newDOF("Cinematic")
-        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus
-        d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,b,d}
     end,
     Night = function(s)
@@ -118,8 +131,7 @@ Shader.defs = {
         cc.Saturation = -1
         cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         local d = newDOF("Noir")
-        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus
-        d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,d}
     end,
     Neon = function(s)
@@ -129,9 +141,7 @@ Shader.defs = {
         cc.Saturation = s.saturation + 0.7
         cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         local b = newBloom("Neon")
-        b.Intensity = s.bloomIntensity + 0.6
-        b.Size = s.bloomSize + 12
-        b.Threshold = s.bloomThreshold - 0.2
+        b.Intensity = s.bloomIntensity + 0.6; b.Size = s.bloomSize + 12; b.Threshold = s.bloomThreshold - 0.2
         return {cc,b}
     end,
     Dream = function(s)
@@ -141,12 +151,9 @@ Shader.defs = {
         cc.Saturation = s.saturation + 0.25
         cc.TintColor = Color3.fromRGB(s.tintR, s.tintG, s.tintB)
         local b = newBloom("Dream")
-        b.Intensity = s.bloomIntensity + 0.1
-        b.Size = s.bloomSize + 4
-        b.Threshold = s.bloomThreshold - 0.05
+        b.Intensity = s.bloomIntensity + 0.1; b.Size = s.bloomSize + 4; b.Threshold = s.bloomThreshold - 0.05
         local d = newDOF("Dream")
-        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus
-        d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
+        d.FarIntensity = s.dofFar; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,b,d}
     end,
     Retro = function(s)
@@ -196,8 +203,7 @@ Shader.defs = {
         cc.Saturation = s.saturation - 0.6
         cc.TintColor = Color3.fromRGB(240, 220, 180)
         local d = newDOF("OldFilm")
-        d.FarIntensity = s.dofFar + 0.1; d.FocusDistance = s.dofFocus
-        d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
+        d.FarIntensity = s.dofFar + 0.1; d.FocusDistance = s.dofFocus; d.InFocusRadius = s.dofRadius; d.NearIntensity = s.dofNear
         return {cc,d}
     end,
 }
@@ -216,7 +222,8 @@ function Shader.activate(name, state)
     if not def then return end
     if state then
         if Shader.active[name] then return end
-        local list = def(Shader.getSettings(name))
+        local s = Shader.getSettings(name)
+        local list = def(s)
         for _, i in ipairs(list) do i.Enabled = true end
         Shader.active[name] = list
     else
@@ -245,14 +252,15 @@ end
 -- HUB
 -- =========================================================================
 local function StartHub()
-    -- STATS
+    -- ---------- STATS ----------
     local StatsGui = Instance.new("ScreenGui", CoreGui)
     StatsGui.Name = "DraggableStats"
     local DragP = Instance.new("Frame", StatsGui)
     DragP.Size = UDim2.new(0, 120, 0, 35)
     DragP.Position = UDim2.new(1, -210, 1, -45)
     DragP.BackgroundTransparency = 1
-    DragP.Active = true; DragP.Draggable = true
+    DragP.Active = true
+    DragP.Draggable = true
     local PingL = Instance.new("TextLabel", DragP)
     PingL.Size = UDim2.new(1, 0, 1, 0)
     PingL.BackgroundTransparency = 1
@@ -273,29 +281,19 @@ local function StartHub()
         end
     end)
 
-    -- MAIN GUI
+    -- ---------- MAIN GUI ----------
     local ScreenGui = Instance.new("ScreenGui", CoreGui)
     ScreenGui.Name = "KFG_HUB"
     ScreenGui.ResetOnSpawn = false
 
     local MainFrame = Instance.new("Frame", ScreenGui)
-    MainFrame.Size = UDim2.new(0, 460, 0, 600)
-    MainFrame.Position = UDim2.new(0.5, -230, 0.5, -300)
+    MainFrame.Size = UDim2.new(0, 440, 0, 580)
+    MainFrame.Position = UDim2.new(0.5, -220, 0.5, -290)
     MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
     MainFrame.BorderSizePixel = 0
     MainFrame.Active = true
     Instance.new("UIStroke", MainFrame).Color = Color3.fromRGB(0, 255, 255)
     Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 6)
-
-    local Title = Instance.new("TextLabel", MainFrame)
-    Title.Size = UDim2.new(1, -100, 0, 34)
-    Title.Position = UDim2.new(0, 8, 0, 6)
-    Title.BackgroundTransparency = 1
-    Title.Text = "KFG HUB V41 | by bloxymori"
-    Title.TextColor3 = Color3.fromRGB(0, 255, 255)
-    Title.Font = Enum.Font.GothamBold
-    Title.TextSize = 14
-    Title.TextXAlignment = Enum.TextXAlignment.Left
 
     local CloseBtn = Instance.new("TextButton", MainFrame)
     CloseBtn.Size = UDim2.new(0, 40, 0, 40)
@@ -362,7 +360,6 @@ local function StartHub()
         if i.UserInputType == Enum.UserInputType.MouseButton1 then dragSize = false end
     end)
 
-    -- TABS
     local TabBar = Instance.new("Frame", MainFrame)
     TabBar.Size = UDim2.new(1, -8, 0, 40)
     TabBar.Position = UDim2.new(0, 4, 0, 46)
@@ -419,7 +416,6 @@ local function StartHub()
     for n, b in pairs(tabBtns) do b.MouseButton1Click:Connect(function() switchTab(n) end) end
     switchTab("MAIN")
 
-    -- HELPERS
     local function CreateTabLabel(t, p)
         local f = Instance.new("Frame", p)
         f.Size = UDim2.new(0.95, 0, 0, 30)
@@ -476,19 +472,18 @@ local function StartHub()
         "Здравствуйте хотел сказать что я не умею писать скрипты однако , надеюсь вам этот скрипт будет по душе!",
         Enum.TextXAlignment.Left)
     CreateInfoBox(TopRow, UDim2.new(0.4, 0, 1, 0), UDim2.new(0.6, 0, 0, 0),
-        "Социальные сети:\n\nTG: Fanat00False\nRoblox: XmagnagX200Q5\nDiscord: fanat00true_97124\n\nBY BLOXYMORI",
+        "Социальные сети:\n\nTG: Fanat00False\nRoblox: XmagnagX200Q5\nDiscord: fanat00true_97124",
         Enum.TextXAlignment.Left)
     CreateInfoBox(mainScroll, UDim2.new(0.95, 0, 0, 40), UDim2.new(0, 0, 0, 0),
         "Скрипт был создан в развлекательных целях добавлено:VISUAL , PVP , FUN , SHADERS",
         Enum.TextXAlignment.Center)
     CreateInfoBox(mainScroll, UDim2.new(0.95, 0, 0, 160), UDim2.new(0, 0, 0, 0),
-        "Я делал скрипт 1, не имея навыков. я тестировал скрипт на инжекторе XENO, DELTA. скажем скрипт был создан для РАСТЯГА, ПВП, FOV, КФГ-ШЕЙДЕРЫ. благодарю тех кто мотивировал делать скрипт KIRPICH , SERQ , CLAN. большое спасибо за мотивирование продолжать делать скрипт дальше! BY BLOXYMORI",
+        "Я делал скрипт 1, не имея навыков. я тестировал скрипт на инжекторе XENO, DELTA. скажем скрипт был создан для РАСТЯГА, ПВП, FOV, КФГ-ШЕЙДЕРЫ. благодарю тех кто мотивировал делать скрипт KIRPICH , SERQ , CLAN. большое спасибо за мотивирование продолжать делать скрипт дальше! BY Fanat00False",
         Enum.TextXAlignment.Left)
 
     -- ================= FUN =================
     local funScroll = scrolls["FUN"]
 
-    -- HITBOX
     local tHit = CreateTabLabel("HITBOX SYSTEM", funScroll)
     local bRed, sr = CreateBtn(tHit, "RED")
     local bGrn, sg = CreateBtn(tHit, "GREEN")
@@ -519,8 +514,10 @@ local function StartHub()
                         local s = pt:FindFirstChild("NEO_O")
                         if not s then
                             s = Instance.new("SelectionBox")
-                            s.Name = "NEO_O"; s.Adornee = pt
-                            s.LineThickness = 0.05; s.SurfaceTransparency = 1
+                            s.Name = "NEO_O"
+                            s.Adornee = pt
+                            s.LineThickness = 0.05
+                            s.SurfaceTransparency = 1
                             s.Parent = pt
                         end
                         s.Visible = true
@@ -542,7 +539,6 @@ local function StartHub()
     bRGB.MouseButton1Click:Connect(function() clearHB(); disableHB(); isRGB = true; srgb.Color = Color3.new(0,1,1); enableHB() end)
     bHOff.MouseButton1Click:Connect(function() clearHB(); disableHB() end)
 
-    -- CAMERA
     local tCam = CreateTabLabel("CAMERA SETTINGS", funScroll)
     local bThird, st3 = CreateBtn(tCam, "3RD PERSON [OFF]")
     local is3rd = false
@@ -559,7 +555,6 @@ local function StartHub()
         end
     end)
 
-    -- BEAM MOVE
     local tBeam = CreateTabLabel("BEAM MOVE", funScroll)
     local bBeam, sbm = CreateBtn(tBeam, "BEAM MOVE [ON]")
     local beamEnabled = true
@@ -575,7 +570,6 @@ local function StartHub()
         end
     end)
 
-    -- FURTHER REACH
     local tFR = CreateTabLabel("FURTHER REACH", funScroll)
     local bFR, sfr = CreateBtn(tFR, "FURTHER REACH [OFF]")
     bFR.MouseButton1Click:Connect(function()
@@ -625,7 +619,6 @@ local function StartHub()
         end
     end)
 
-    -- GRAB 4 SEC
     local tGrab = CreateTabLabel("GRAB 4 SEC", funScroll)
     local bGrab, sgrab = CreateBtn(tGrab, "GRAB 4 SEC [OFF]")
     bGrab.MouseButton1Click:Connect(function()
@@ -672,7 +665,6 @@ local function StartHub()
         end
     end)
 
-    -- ANTI GRAB
     local tAntiGrab = CreateTabLabel("ANTI GRAB", funScroll)
     local bAntiGrab, santigrab = CreateBtn(tAntiGrab, "ANTI GRAB [OFF]")
     local autoStruggleConn = nil
@@ -892,9 +884,10 @@ local function StartHub()
         end)
     end
 
-    -- ================= SHADER =================
+    -- ================= SHADER TAB (collapsible + settings) =================
     local shScroll = scrolls["SHADER"]
 
+    -- helper: slider
     local function makeSlider(parent, labelText, min, max, default, onChanged)
         local f = Instance.new("Frame", parent)
         f.Size = UDim2.new(1, 0, 0, 44)
@@ -902,7 +895,7 @@ local function StartHub()
         f.BorderSizePixel = 0
         Instance.new("UICorner", f).CornerRadius = UDim.new(0, 4)
         local l = Instance.new("TextLabel", f)
-        l.Size = UDim2.new(0.5, -4, 0, 16)
+        l.Size = UDim2.new(0.45, -4, 0, 16)
         l.Position = UDim2.new(0, 6, 0, 2)
         l.BackgroundTransparency = 1
         l.Text = labelText
@@ -914,28 +907,32 @@ local function StartHub()
         v.Size = UDim2.new(0.2, 0, 0, 16)
         v.Position = UDim2.new(0.8, 0, 0, 2)
         v.BackgroundTransparency = 1
-        v.Text = string.format("%.2f", default)
+        v.Text = tostring(default)
         v.TextColor3 = Color3.fromRGB(255, 255, 255)
         v.Font = Enum.Font.Code
         v.TextSize = 12
         v.TextXAlignment = Enum.TextXAlignment.Right
+
         local bar = Instance.new("Frame", f)
         bar.Size = UDim2.new(1, -12, 0, 12)
         bar.Position = UDim2.new(0, 6, 0, 24)
         bar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
         bar.BorderSizePixel = 0
         Instance.new("UICorner", bar).CornerRadius = UDim.new(0, 3)
+
         local fill = Instance.new("Frame", bar)
         fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
         fill.BackgroundColor3 = Color3.fromRGB(0, 200, 200)
         fill.BorderSizePixel = 0
         Instance.new("UICorner", fill).CornerRadius = UDim.new(0, 3)
+
+        local val = default
         local dragging = false
         local function setFromX(x)
             local abs = bar.AbsolutePosition.X
             local w = bar.AbsoluteSize.X
             local rel = math.clamp((x - abs) / w, 0, 1)
-            local val = min + (max - min) * rel
+            val = min + (max - min) * rel
             fill.Size = UDim2.new(rel, 0, 1, 0)
             v.Text = string.format("%.2f", val)
             onChanged(val)
@@ -956,6 +953,7 @@ local function StartHub()
         return f
     end
 
+    -- helper: collapsible group
     local function makeGroup(parent, title, expandedDefault)
         local group = Instance.new("Frame", parent)
         group.Size = UDim2.new(0.96, 0, 0, 30)
@@ -998,6 +996,7 @@ local function StartHub()
         return group, body, header
     end
 
+    -- helper: shader row with settings
     local function makeShaderRow(parent, name)
         local row = Instance.new("Frame", parent)
         row.Size = UDim2.new(1, 0, 0, 38)
@@ -1032,6 +1031,7 @@ local function StartHub()
         local gStroke = Instance.new("UIStroke", gear)
         gStroke.Color = Color3.fromRGB(60, 60, 60)
 
+        -- settings panel
         local panel = Instance.new("Frame", parent)
         panel.Size = UDim2.new(0.96, 0, 0, 0)
         panel.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
@@ -1044,20 +1044,10 @@ local function StartHub()
         pLayout.Padding = UDim.new(0, 4)
         pLayout.SortOrder = Enum.SortOrder.LayoutOrder
         pLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-        local pPad = Instance.new("UIPadding", panel)
-        pPad.PaddingTop = UDim.new(0, 6)
-        pPad.PaddingBottom = UDim.new(0, 6)
-
-        local sliderHolder = Instance.new("Frame", panel)
-        sliderHolder.Size = UDim2.new(1, -8, 0, 0)
-        sliderHolder.BackgroundTransparency = 1
-        sliderHolder.AutomaticSize = Enum.AutomaticSize.Y
-        local sLayout = Instance.new("UIListLayout", sliderHolder)
-        sLayout.Padding = UDim.new(0, 4)
-        sLayout.SortOrder = Enum.SortOrder.LayoutOrder
 
         local state = false
         local settings = Shader.getSettings(name)
+
         local function applySetting(key, val)
             settings[key] = val
             if state then Shader.refresh(name) end
@@ -1081,6 +1071,26 @@ local function StartHub()
             gStroke.Color = panel.Visible and Color3.new(0, 1, 1) or Color3.fromRGB(60, 60, 60)
         end)
 
+        -- sliders
+        local padding = Instance.new("Frame", panel)
+        padding.Size = UDim2.new(1, -8, 0, 0); padding.BackgroundTransparency = 1
+        padding.AutomaticSize = Enum.AutomaticSize.Y
+        local padL = Instance.new("UIListLayout", padding)
+        padL.Padding = UDim.new(0, 4)
+        padL.HorizontalAlignment = Enum.HorizontalAlignment.Center
+        -- не даём панели схлопнуться
+        local pPad = Instance.new("UIPadding", panel)
+        pPad.PaddingTop = UDim.new(0, 6)
+        pPad.PaddingBottom = UDim.new(0, 6)
+
+        local sliderHolder = Instance.new("Frame", panel)
+        sliderHolder.Size = UDim2.new(1, -8, 0, 0)
+        sliderHolder.BackgroundTransparency = 1
+        sliderHolder.AutomaticSize = Enum.AutomaticSize.Y
+        local sLayout = Instance.new("UIListLayout", sliderHolder)
+        sLayout.Padding = UDim.new(0, 4)
+        sLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
         makeSlider(sliderHolder, "Brightness", -1, 1, settings.brightness, function(v) applySetting("brightness", v) end)
         makeSlider(sliderHolder, "Contrast", -1, 1, settings.contrast, function(v) applySetting("contrast", v) end)
         makeSlider(sliderHolder, "Saturation", -1, 1, settings.saturation, function(v) applySetting("saturation", v) end)
@@ -1100,6 +1110,7 @@ local function StartHub()
         return row, panel, btn, stroke, state
     end
 
+    -- групповая структура
     local shaderGroups = {
         {title = "COLOR / FILM", shaders = {"Vivid","Cinematic","Night","Warm","Cold","Noir","OldFilm"}},
         {title = "STYLIZED", shaders = {"Anime","Neon","Dream","Sunset","PurpleHaze","GreenMatrix"}},
@@ -1140,6 +1151,7 @@ local function StartHub()
         end
     end
 
+    -- ================= MAIN: clear all shaders =================
     local bClearSh = CreateBtn(mainScroll, "CLEAR ALL SHADERS")
     bClearSh.MouseButton1Click:Connect(function()
         Shader.clearAll()
